@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ゲノム文字列圧縮と脱力バイオラボ 〜チルペンギン博士とボクバナナの辞書式圧縮〜</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@600;800;900&family=M+PLUS+Rounded+1c:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./lego-base.css?v=genome_3.0">
+    <link rel="stylesheet" href="./lego-suite.css?v=genome_3.0">
+    <link rel="stylesheet" href="./style.css?v=genome_3.0">
+</head>
+<body class="bubble-puzzle-body">
+    <!-- 固定ヘッダー（パズルボブル／ぷよぷよ風 連鎖圧縮アーケード） -->
+    <header class="bio-header">
+        <div class="brand-wrap">
+            <div class="brand-dna-icon" aria-hidden="true">🫧</div>
+            <div>
+                <div class="brand-sub">CH.3 DNA CHAIN PUZZLE // 2026共テ追試対応</div>
+                <h1 class="brand-title">ゲノム文字列圧縮と脱力バイオラボ</h1>
+            </div>
+        </div>
+        <div class="header-tools">
+            <button type="button" class="tool-btn btn-home-bio" onclick="backToTitle()">🏠 表紙</button>
+            <button type="button" class="tool-btn lime btn-suite-mock" onclick="genomeSuite.openMock()">📝 共通テスト演習</button>
+            <button type="button" class="tool-btn btn-suite-hub" onclick="genomeSuite.openHub()">🔥 特訓＆推し</button>
+            <button type="button" class="tool-btn" onclick="genomeSuite.toggleScratchpad()">✏️ メモ</button>
+            <button type="button" class="tool-btn" onclick="genomeSuite.openProjector()">📺 投影</button>
+            <button type="button" class="tool-btn" onclick="toraModal.open()">📘 虎の巻</button>
+            <button type="button" id="btn-bgm" class="tool-btn btn-sound is-off" onclick="toggleBgm()">🎵 BGM OFF</button>
+            <button type="button" id="btn-se" class="tool-btn btn-sound is-on" onclick="toggleSe()">🔊 SE ON</button>
+        </div>
+    </header>
+
+    <!-- パズルボブル／ぷよぷよ風 連鎖圧縮アーケードHUD -->
+    <div class="bubble-hud-wrap" aria-label="連鎖圧縮パズルHUD">
+        <div class="bubble-hud-bar">
+            <div class="bubble-orb-strip">
+                <button type="button" class="dna-orb orb-a" onclick="popDemoOrb('A')" title="塩基A (00)">A</button>
+                <button type="button" class="dna-orb orb-t" onclick="popDemoOrb('T')" title="塩基T (01)">T</button>
+                <button type="button" class="dna-orb orb-g" onclick="popDemoOrb('G')" title="塩基G (10)">G</button>
+                <button type="button" class="dna-orb orb-c" onclick="popDemoOrb('C')" title="塩基C (11)">C</button>
+            </div>
+            <div class="b-hud-cell">
+                <span class="b-hud-lbl">CHAIN</span>
+                <strong class="b-hud-val val-pink" id="hud-chain">0 CHAIN</strong>
+            </div>
+            <div class="b-hud-cell">
+                <span class="b-hud-lbl">COMPRESSION</span>
+                <strong class="b-hud-val val-lime" id="hud-ratio">READY (2bit)</strong>
+            </div>
+            <div class="b-hud-cell">
+                <span class="b-hud-lbl">PUZZLE SCORE</span>
+                <strong class="b-hud-val val-gold" id="hud-score">000000</strong>
+            </div>
+            <div class="b-hud-cell">
+                <span class="b-hud-lbl">STAGE</span>
+                <strong class="b-hud-val val-cyan" id="hud-stage">TITLE LAB</strong>
+            </div>
+        </div>
+        <div class="chain-gauge-strip" aria-hidden="true">
+            <span class="chain-gauge-tag" id="hud-chain-msg">🫧 CHAIN COMPRESS! // 辞書置換・RLE・ハフマンで連鎖圧縮せよ！</span>
+            <div class="chain-gauge-track">
+                <div class="chain-gauge-fill" id="hud-chain-fill" style="width:20%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 連鎖ポップコールアウト（操作を邪魔しない pointer-events: none） -->
+    <div id="bubble-callout" class="bubble-callout" aria-live="polite">
+        <div class="bubble-callout-main" id="bubble-callout-main">2 CHAIN!!</div>
+        <div class="bubble-callout-sub" id="bubble-callout-sub">COMPRESSION UP!</div>
+    </div>
+
+    <main class="bio-main">
+        <!-- ================================================================
+             1. タイトル画面（パズルボブル／ぷよぷよ風 2カラム連鎖パズル筐体）
+             ================================================================ -->
+        <section id="screen-title" class="screen active">
+            <div class="hero-card bubble-title-cabinet">
+                <div class="bubble-title-left">
+                    <div class="bubble-frame-box">
+                        <div class="bubble-frame-bar">
+                            <span class="b-orb-dot a"></span><span class="b-orb-dot t"></span>
+                            <span class="b-orb-dot g"></span><span class="b-orb-dot c"></span>
+                            <span>DNA CHAIN STAGE // 2026共テ追試</span>
+                        </div>
+                        <div class="hero-art-frame">
+                            <img src="./genome_hero.jpg" alt="虚無チルペンギン博士と脱力ボクバナナ助手のゲノムバイオラボ" class="hero-img">
+                            <span class="suite-hero-acc" id="genome-title-acc" aria-hidden="true"></span>
+                            <span class="hero-tag" id="genome-title-job">🧬 時給1,100円 圧縮見習い // 2026追試対応</span>
+                        </div>
+                    </div>
+
+                    <div class="lego-mutter-box bio-mutter">
+                        <span class="lego-mutter-tag">🐧🍌 チルペンギン博士＆ボクバナナ助手のぼやき</span>
+                        <p class="lego-mutter-text">「30億塩基を手作業圧縮中ペン…早く『α・β・γ』とハフマン符号で連鎖消しして氷山で14時間チルりたいんだが…」</p>
+                    </div>
+                </div>
+
+                <div class="hero-body bubble-title-right">
+                    <div class="bubble-kicker">PUZZLE CHAIN COMPRESSION // RLE · DICT · HUFFMAN</div>
+                    <h2 class="hero-headline">
+                        <span>繰り返しDNAを連鎖で縮める</span>
+                        <span class="hl-bubble">階層的パターン圧縮パズル！</span>
+                    </h2>
+
+                    <div class="stage-preview-pills">
+                        <span>🐧 ST1: 4塩基＝2bit</span>
+                        <span>🍌 ST2: 階層圧縮＆自作</span>
+                        <span>🕵️ ST3: 逆算γ＆3秒式</span>
+                        <span>🐹 ST4: ツリー＆循環</span>
+                        <span>🥦 ST5: 3大圧縮バトル</span>
+                    </div>
+
+                    <button type="button" class="btn-start-bio lego-pulse-guide" onclick="startLab()">
+                        🫧 PUZZLE START！脱力バイオラボへ入るペン！
+                    </button>
+
+                    <div class="bubble-quick-tools">
+                        <button type="button" class="btn-bubble-mini btn-suite-mock" onclick="genomeSuite.openMock()">📝 共通テスト演習(ア〜キ)</button>
+                        <button type="button" class="btn-bubble-mini btn-suite-rp" onclick="genomeSuite.openRedPen()">🖍️ 赤ペン添削(ツッコミ)</button>
+                        <button type="button" class="btn-bubble-mini btn-suite-sp" onclick="genomeSuite.openSpeed()">⚡ 60秒スピード検定</button>
+                        <button type="button" class="btn-bubble-mini" onclick="genomeSuite.openWardrobe()">👗 着せ替え＆隠し実績</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             2. メイン体験ラボ（全5ステージ）
+             ================================================================ -->
+        <section id="screen-play" class="screen">
+            <nav class="stage-nav" aria-label="ステージ選択">
+                <button type="button" class="st-tab active" id="st-tab-1" onclick="switchStage(1)">
+                    <small>Stage 1 🐧</small><span>4塩基と2bit</span>
+                </button>
+                <button type="button" class="st-tab" id="st-tab-2" onclick="switchStage(2)">
+                    <small>Stage 2 🍌</small><span>階層圧縮＆自作</span>
+                </button>
+                <button type="button" class="st-tab" id="st-tab-3" onclick="switchStage(3)">
+                    <small>Stage 3 🐧🍌</small><span>逆算γ＆方程式</span>
+                </button>
+                <button type="button" class="st-tab" id="st-tab-4" onclick="switchStage(4)">
+                    <small>Stage 4 🐹</small><span>ツリー＆循環</span>
+                </button>
+                <button type="button" class="st-tab" id="st-tab-5" onclick="switchStage(5)">
+                    <small>Stage 5 🥦</small><span>3大圧縮＆率</span>
+                </button>
+            </nav>
+
+            <!-- ============================================================
+                 STAGE 1: 4塩基(A,T,G,C)の2bit符号化 & なぜ圧縮が必要か
+                 ============================================================ -->
+            <div id="stage-1" class="stage-card active">
+                <div class="st-head">
+                    <span class="st-badge">STAGE 1 / 5：A・T・G・Cの4種類 ➔ 1塩基たった2bit！</span>
+                    <h2>🧬 ゲノム塩基の2ビット符号化 ＆ 30億文字の衝撃</h2>
+                    <div class="cast-bar penguin">
+                        <img src="./avatar_penguin.jpg" alt="チルペンギン博士" class="cast-avatar">
+                        <div class="cast-body">
+                            <span class="cast-tag">🐧 チルペンギン博士（バイオラボ所長）</span>
+                            <p class="cast-text">「ゲノムは A・T・G・C の4種類だけだから 1文字＝2bit（2<sup>2</sup>=4通り）で済むペン。それでも30億文字だと重すぎるから圧縮するペン…」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lab-split">
+                    <div class="lab-panel">
+                        <div class="panel-bar">
+                            <span>🧪 塩基ボタンをクリックしてDNA鎖を合成しよう！</span>
+                            <span id="st1-len-pill" class="status-pill ok">長さ：6 塩基</span>
+                        </div>
+
+                        <div class="base-palette-row">
+                            <button type="button" class="base-add-btn b-A" onclick="addSt1Base('A')"><strong>A</strong><small>00</small></button>
+                            <button type="button" class="base-add-btn b-T" onclick="addSt1Base('T')"><strong>T</strong><small>01</small></button>
+                            <button type="button" class="base-add-btn b-G" onclick="addSt1Base('G')"><strong>G</strong><small>10</small></button>
+                            <button type="button" class="base-add-btn b-C" onclick="addSt1Base('C')"><strong>C</strong><small>11</small></button>
+                            <button type="button" class="mini-action-btn" onclick="popSt1Base()">⌫ 1文字消す</button>
+                            <button type="button" class="mini-action-btn warn" onclick="clearSt1Bases()">🗑️ クリア</button>
+                        </div>
+
+                        <div id="st1-dna-chain" class="dna-chain-box"></div>
+
+                        <div class="bit-readout-box">
+                            <div class="bit-head">
+                                <span>📡 2ビット符号化結果（A=00, T=01, G=10, C=11）</span>
+                                <strong id="st1-bits-count" class="mono text-lime">12 bit</strong>
+                            </div>
+                            <div id="st1-bit-stream" class="mono bit-stream-txt"></div>
+                        </div>
+
+                        <div class="kpi-grid-2">
+                            <div class="kpi-box">
+                                <small>2bit専用符号化</small>
+                                <strong id="st1-kpi-2bit" class="mono text-lime">12 bit</strong>
+                                <div class="kpi-sub">30億塩基なら 約 750 MB</div>
+                            </div>
+                            <div class="kpi-box">
+                                <small>通常のASCII文字（8bit/文字）</small>
+                                <strong id="st1-kpi-8bit" class="mono text-pink">48 bit（4倍！）</strong>
+                                <div class="kpi-sub">30億塩基なら 約 3,000 MB (3GB)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ctrl-panel">
+                        <div class="trap-note">
+                            💡 <strong>ここがポイントペン！</strong><br>
+                            種類数が <strong>4種類</strong> なら <code>2<sup>2</sup> = 4</code> より <strong>2bit</strong> で全種類を区別OK！
+                            さらに同じパターン（例：<code>ATG</code>）が何度も出てくるゲノムは、記号に置き換えることで劇的に縮められるペン！
+                        </div>
+
+                        <div id="st1-reverse-order"></div>
+
+                        <button type="button" class="btn-next-stage" onclick="switchStage(2)">
+                            次はボクバナナ助手！2段階階層圧縮＆自由クラフトへ（Stage 2） ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 STAGE 2: 2段階階層パターン圧縮 ＋ 案① 自由辞書クラフト＆赤字体験
+                 ============================================================ -->
+            <div id="stage-2" class="stage-card">
+                <div class="st-head">
+                    <span class="st-badge">STAGE 2 / 5：2026年追試験 第1問「問2 ウ」＋ 自由辞書クラフト</span>
+                    <h2>✂️ 2段階「階層パターン圧縮」 ＆ 自分だけの自由辞書クラフト</h2>
+                    <div class="cast-bar banana">
+                        <img src="./avatar_banana.jpg" alt="ボクバナナ助手" class="cast-avatar">
+                        <div class="cast-body">
+                            <span class="cast-tag">🍌 ボクバナナ助手（階層置換・赤字ツッコミ担当）</span>
+                            <p class="cast-text">「まず3文字ずつを『α・β』に縮め、さらに『γ』にまとめる2段圧縮だ！1回しか出ない文字を辞書にすると逆に太って赤字になるから注意しろよ！」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 2 モード切替（3標本＆オーダー vs 案① 自由辞書クラフト） -->
+                <div class="sub-mode-tabs" id="st2-mode-tabs">
+                    <button type="button" class="sub-tab active" data-st2mode="guided" onclick="setSt2Mode('guided')">🎯 3標本＆逆引きオーダー（2026追試ウ）</button>
+                    <button type="button" class="sub-tab" data-st2mode="craft" onclick="setSt2Mode('craft')">✂️ 自由DNA辞書クラフト（赤字ツッコミ体験）</button>
+                </div>
+
+                <!-- ペインA：ガイド付き3標本＆オーダー -->
+                <div id="st2-pane-guided">
+                    <div class="preset-strip" id="st2-specimen-btns">
+                        <span class="preset-title">🧬 DNA標本を選ぶ：</span>
+                        <button type="button" class="opt-pill active" data-sp="0" onclick="selectSt2Specimen(0)">標本A：27文字（2026追試ウ型）</button>
+                        <button type="button" class="opt-pill" data-sp="1" onclick="selectSt2Specimen(1)">標本B：15文字（対称シンメトリ型）</button>
+                        <button type="button" class="opt-pill" data-sp="2" onclick="selectSt2Specimen(2)">標本C：24文字（4連ペア反復型）</button>
+                    </div>
+
+                    <div class="lab-split">
+                        <div class="lab-panel">
+                            <div class="step-card">
+                                <div class="step-head">
+                                    <span>① 元のゲノム文字列</span>
+                                    <span id="st2-orig-len" class="mono text-pink">27 文字</span>
+                                </div>
+                                <div id="st2-orig-tokens" class="token-row"></div>
+                            </div>
+
+                            <div class="step-card stage-l1">
+                                <div class="step-head">
+                                    <span>② 第1段階置換（3文字ブロック ➔ α / β）</span>
+                                    <span id="st2-l1-len" class="mono text-cyan">9 文字</span>
+                                </div>
+                                <div id="st2-l1-dict" class="dict-inline mono"></div>
+                                <div id="st2-l1-tokens" class="token-row"></div>
+                            </div>
+
+                            <div class="step-card stage-l2">
+                                <div class="step-head">
+                                    <span>③ 第2段階「階層置換」（記号列 ➔ γ）</span>
+                                    <span id="st2-l2-len" class="mono text-lime">6 文字</span>
+                                </div>
+                                <div id="st2-l2-dict" class="dict-inline mono"></div>
+                                <div id="st2-l2-tokens" class="token-row"></div>
+                            </div>
+
+                            <div class="ratio-bar-box">
+                                <div class="ratio-head">
+                                    <span>📉 本文圧縮結果（元 ➔ 最終本文）</span>
+                                    <strong id="st2-ratio-txt" class="mono text-lime">27文字 ➔ 6文字（圧縮率 22%）</strong>
+                                </div>
+                                <div class="ratio-track">
+                                    <div id="st2-ratio-fill" class="ratio-fill" style="width:22%;"></div>
+                                </div>
+                                <div id="st2-dict-cost" class="ratio-sub"></div>
+                            </div>
+                        </div>
+
+                        <div class="ctrl-panel">
+                            <div class="ctrl-group">
+                                <label class="ctrl-label">🔧 第2段階ルール：どのパターンに「γ」を割り当てる？</label>
+                                <div id="st2-gamma-btns" class="pill-btn-row"></div>
+                                <div id="st2-gamma-note" class="audio-status-txt"></div>
+                            </div>
+
+                            <div id="st2-reverse-order"></div>
+
+                            <button type="button" class="btn-next-stage" onclick="switchStage(3)">
+                                本番最難関！逆算「γ＝？」＆3秒方程式へ（Stage 3） ▶
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ペインB：案① 自由DNA辞書クラフト＆赤字ツッコミ体験 -->
+                <div id="st2-pane-craft" style="display:none;">
+                    <div class="lab-split">
+                        <div class="lab-panel">
+                            <div class="step-card">
+                                <div class="step-head">
+                                    <span>🧬 クラフト対象のDNA配列（元 24 文字）</span>
+                                    <span class="status-pill ok">目標：辞書込み15文字以下！</span>
+                                </div>
+                                <div id="st2-craft-src" class="mono craft-src-line">CATGCATGCATGAATGCATGCATG</div>
+                            </div>
+
+                            <div class="step-card stage-l2">
+                                <div class="step-head">
+                                    <span>📦 自作辞書による圧縮結果</span>
+                                    <span id="st2-craft-badge" class="status-pill ok">黒字圧縮！</span>
+                                </div>
+                                <div id="st2-craft-out" class="token-row"></div>
+                                <div id="st2-craft-dict-view" class="dict-inline mono" style="margin-top:8px;"></div>
+                            </div>
+
+                            <div class="kpi-grid-3">
+                                <div class="kpi-box">
+                                    <small>元の長さ</small>
+                                    <strong class="mono text-cyan">24 文字</strong>
+                                </div>
+                                <div class="kpi-box">
+                                    <small>圧縮本文のみ</small>
+                                    <strong id="st2-craft-body-len" class="mono text-lime">9 文字</strong>
+                                </div>
+                                <div class="kpi-box">
+                                    <small>本文＋辞書トータル</small>
+                                    <strong id="st2-craft-total-len" class="mono text-yellow">14 文字</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ctrl-panel">
+                            <div class="ctrl-group">
+                                <label class="ctrl-label" for="st2-craft-a">① 記号「α」に割り当てるパターン（2〜5文字）</label>
+                                <input id="st2-craft-a" type="text" class="dna-text-input mono" value="CATG" maxlength="6" oninput="renderSt2Craft()">
+                                <div class="pill-btn-row" style="margin-top:6px;">
+                                    <button type="button" class="opt-pill" onclick="setSt2CraftPreset('CATG', 'αα')">🔥 最強：α=CATG / β=αα</button>
+                                    <button type="button" class="opt-pill" onclick="setSt2CraftPreset('ATG', 'CA')">👍 標準：α=ATG / β=CA</button>
+                                    <button type="button" class="opt-pill warn-pill" onclick="setSt2CraftPreset('AATG', 'TGAA')">💥 赤字罠：1回しか出ないパターン！</button>
+                                </div>
+                            </div>
+
+                            <div class="ctrl-group">
+                                <label class="ctrl-label" for="st2-craft-b">② 第2記号「β」に割り当てるパターン（αを使ってもOK！）</label>
+                                <input id="st2-craft-b" type="text" class="dna-text-input mono" value="αα" maxlength="6" oninput="renderSt2Craft()">
+                            </div>
+
+                            <div id="st2-craft-fb" class="verdict-card ok"></div>
+
+                            <button type="button" class="btn-next-stage" onclick="switchStage(3)">
+                                本番最難関！逆算「γ＝？」＆3秒方程式へ（Stage 3） ▶
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 STAGE 3: 逆算パズル ＋ 案② 3秒方程式ナビ＆自力構築モード
+                 ============================================================ -->
+            <div id="stage-3" class="stage-card">
+                <div class="st-head">
+                    <span class="st-badge">STAGE 3 / 5：2026年追試験 第1問「問2 エ」完全攻略！</span>
+                    <h2>🕵️ 逆算パズル！未知の辞書「γ ＝ ？」を3秒方程式＆自力入力で暴け！</h2>
+                    <div class="cast-bar penguin">
+                        <img src="./avatar_penguin.jpg" alt="ペンギン探偵" class="cast-avatar">
+                        <div class="cast-body">
+                            <span class="cast-tag">🐧🍌 チルペンギン＆ボクバナナ（逆算推理チーム）</span>
+                            <p class="cast-text">「(元の長さ − γ以外の長さ) ÷ γの個数 で『γが何文字か』が3秒で確定するペン！慣れたら6択なしの自力構築にも挑むペン！」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sub-mode-tabs" id="st3-case-tabs">
+                    <button type="button" class="sub-tab active" data-q="0" onclick="selectSt3Puzzle(0)">問1：2026追試エ型（ααγβγ）</button>
+                    <button type="button" class="sub-tab" data-q="1" onclick="selectSt3Puzzle(1)">問2：挟み込み型（γβαγ）</button>
+                    <button type="button" class="sub-tab" data-q="2" onclick="selectSt3Puzzle(2)">問3：3連反復型（γγγαα）</button>
+                    <button type="button" class="sub-tab" data-q="3" onclick="selectSt3Puzzle(3)">問4：反転トラップ型（γαβγ）</button>
+                </div>
+
+                <div class="lab-split">
+                    <div class="lab-panel">
+                        <div class="step-card">
+                            <div class="step-head">
+                                <span>🎯 ターゲット（元の第1段階 α・β 配列）</span>
+                                <span id="st3-target-len" class="mono text-cyan">9 文字</span>
+                            </div>
+                            <div id="st3-target-row" class="token-row"></div>
+                        </div>
+
+                        <div class="step-card stage-l2">
+                            <div class="step-head">
+                                <span>📦 圧縮された結果（未知の γ を含む！）</span>
+                                <span id="st3-comp-str" class="mono text-lime">α α γ β γ</span>
+                            </div>
+                            <div id="st3-comp-row" class="token-row"></div>
+                        </div>
+
+                        <div class="step-card stage-verify">
+                            <div class="step-head">
+                                <span>🔍 選んだ候補を γ に代入して自動展開・1文字ずつ照合！</span>
+                                <span id="st3-match-pill" class="status-pill warn">候補を選択してください</span>
+                            </div>
+                            <div id="st3-expanded-row" class="token-row"></div>
+                        </div>
+
+                        <!-- 案②：3秒解法「文字数方程式ナビ」 -->
+                        <div class="eq-helper-box">
+                            <button type="button" class="btn-eq-toggle" id="st3-eq-toggle" onclick="toggleSt3Equation()">
+                                📐 3秒で解く「文字数方程式ナビ」を表示する
+                            </button>
+                            <div id="st3-eq-body" class="eq-body mono" style="display:none;"></div>
+                        </div>
+                    </div>
+
+                    <div class="ctrl-panel">
+                        <!-- 案②：回答モード切替（6択 vs 自力構築） -->
+                        <div class="sub-mode-tabs" id="st3-input-mode-tabs">
+                            <button type="button" class="sub-tab active" data-inmode="choice" onclick="setSt3InputMode('choice')">🎯 6択から選んで展開</button>
+                            <button type="button" class="sub-tab" data-inmode="manual" onclick="setSt3InputMode('manual')">🔥 上級：自力タイプで組む</button>
+                        </div>
+
+                        <div id="st3-pane-choice">
+                            <div class="ctrl-label">🧩 「γ ＝ ？」に当てはまる候補をクリックして展開テスト！</div>
+                            <div id="st3-cand-grid" class="cand-grid"></div>
+                        </div>
+
+                        <div id="st3-pane-manual" style="display:none;">
+                            <div class="ctrl-label">🔥 6択なし！α・βボタンを押して自力で γ を組み立てよ！</div>
+                            <div class="manual-builder-box">
+                                <div class="manual-preview mono">γ ＝ <strong id="st3-manual-str" class="text-lime">（未入力）</strong></div>
+                                <div class="pill-btn-row" style="justify-content:center; margin-bottom:8px;">
+                                    <button type="button" class="cand-btn" style="padding:8px 18px;" onclick="appendSt3Manual('α')">＋ α</button>
+                                    <button type="button" class="cand-btn" style="padding:8px 18px;" onclick="appendSt3Manual('β')">＋ β</button>
+                                    <button type="button" class="mini-action-btn" onclick="popSt3Manual()">⌫ 1文字消す</button>
+                                    <button type="button" class="mini-action-btn warn" onclick="clearSt3Manual()">クリア</button>
+                                </div>
+                                <button type="button" class="btn-step-bio primary" style="width:100%;" onclick="submitSt3Manual()">🚀 この自作 γ を展開して照合するペン！</button>
+                            </div>
+                        </div>
+
+                        <div id="st3-feedback" class="verdict-card neutral">
+                            候補ボタンを押すと、左の照合モニターで「γ」が自動展開され、元の配列と一致した文字は緑・ズレた文字は赤で表示されるペン！
+                        </div>
+
+                        <button type="button" class="btn-next-stage" onclick="switchStage(4)">
+                            次は徹夜ハムスター！展開ツリー＆循環暴走へ（Stage 4） ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 STAGE 4: 徹夜ハムスター ＋ 案③ SVG階層展開ツリー＆循環辞書暴走
+                 ============================================================ -->
+            <div id="stage-4" class="stage-card">
+                <div class="st-head">
+                    <span class="st-badge">STAGE 4 / 5：可逆圧縮「階層展開ツリー」＆ 辞書紛失／循環ループの罠</span>
+                    <h2>🔓 ステップ展開ツリー（SVG） ＆ 辞書紛失・循環暴走パニック</h2>
+                    <div class="cast-bar hammy">
+                        <img src="./avatar_hammy.jpg" alt="徹夜ハムスター" class="cast-avatar">
+                        <div class="cast-body">
+                            <span class="cast-tag">🐹 徹夜ハムスター（AM3:00 解凍担当）</span>
+                            <p class="cast-text">「エナドリ飲みすぎて寝ぼけてるチュ…『δ δ』がツリー状に広がる様子を見るチュ！辞書を捨てたり『α=β, β=α』の循環辞書を作ると大爆発するチュ！」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lab-split">
+                    <div class="lab-panel">
+                        <div class="panel-bar">
+                            <span>📂 現在のゲノムデータ展開ステータス</span>
+                            <span id="st4-step-pill" class="status-pill ok">Step 0 / 3（圧縮状態：2文字）</span>
+                        </div>
+
+                        <div id="st4-data-display" class="token-row big-tokens"></div>
+
+                        <div class="step-controls-row">
+                            <button type="button" class="btn-step-bio" id="st4-btn-prev" onclick="stepSt4Decompress(-1)">◀ 1段階戻す（再圧縮）</button>
+                            <button type="button" class="btn-step-bio primary" id="st4-btn-next" onclick="stepSt4Decompress(1)">🔓 1段階展開（解凍） ▶</button>
+                        </div>
+
+                        <!-- 案③：階層展開ツリー（SVG構文木） -->
+                        <div class="tree-box">
+                            <div class="step-head">
+                                <span>🌳 階層辞書の「展開ツリー」（Stepに連動して上から下へ発光！）</span>
+                                <span class="mono text-cyan" style="font-size:0.72rem;">δ 1個分の展開構造</span>
+                            </div>
+                            <div id="st4-svg-tree" class="svg-tree-wrap"></div>
+                        </div>
+
+                        <div id="st4-explain-box" class="trap-note" style="margin-bottom:0;"></div>
+                    </div>
+
+                    <div class="ctrl-panel">
+                        <div class="dict-vault" id="st4-dict-vault">
+                            <div class="panel-bar">
+                                <span>📖 変換辞書（解凍のカギ！）</span>
+                                <span id="st4-dict-status" class="status-pill ok">安全に保管中</span>
+                            </div>
+                            <div id="st4-dict-lines" class="dict-lines-list mono"></div>
+                        </div>
+
+                        <div class="danger-exp-box">
+                            <div class="ctrl-label text-pink">⚠️ 危険実験①：辞書を保存し忘れてゴミ箱に捨てたら？</div>
+                            <button type="button" id="st4-btn-trash" class="btn-trash-dict" onclick="toggleSt4TrashDict()">
+                                🗑️ 寝ぼけて変換辞書をゴミ箱に捨てる！
+                            </button>
+                        </div>
+
+                        <!-- 案③：循環辞書（無限ループ）暴走体験 -->
+                        <div class="loop-exp-box">
+                            <div class="ctrl-label text-yellow">🌀 危険実験②：循環辞書（α ＝ β、β ＝ α）を解凍すると？</div>
+                            <button type="button" id="st4-btn-loop" class="btn-loop-exp" onclick="runSt4CycleDemo()">
+                                🌀 禁断の循環辞書（α⇔β）を解凍してみる！
+                            </button>
+                            <div id="st4-loop-log" class="loop-log mono">※正常な階層辞書は「上位➔下位」の一方通行にする必要があるチュ！</div>
+                        </div>
+
+                        <button type="button" class="btn-next-stage" onclick="switchStage(5)">
+                            最終ステージ！3大圧縮バトル＆圧縮率ドリルへ（Stage 5） ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 STAGE 5: ブロッコリー審判 ＋ 案④ ハフマン参戦＆圧縮率計算ドリル
+                 ============================================================ -->
+            <div id="stage-5" class="stage-card">
+                <div class="st-head">
+                    <span class="st-badge">STAGE 5 / 5：高校情報I 第3章「3大可逆圧縮」＆「圧縮率計算」完全制覇！</span>
+                    <h2>⚔️ RLE vs 辞書式 vs ハフマン符号 3大対決 ＆ 圧縮率ドリル</h2>
+                    <div class="cast-bar broccoli">
+                        <img src="./avatar_broccoli.jpg" alt="サウナブロッコリー審判" class="cast-avatar">
+                        <div class="cast-body">
+                            <span class="cast-tag">🥦 サウナブロッコリー審判（100℃熱波ジャッジ）</span>
+                            <p class="cast-text">「第3の刺客『ハフマン符号』も参戦だブロ！連続ならRLE、塊反復なら辞書式、文字の偏りならハフマンが圧勝する！圧縮率の割り算ミスも撲滅するブロ！」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 5 タブ切替（3大対決 vs 案④ 圧縮率計算ドリル） -->
+                <div class="sub-mode-tabs" id="st5-mode-tabs">
+                    <button type="button" class="sub-tab active" data-st5mode="arena" onclick="setSt5Mode('arena')">⚔️ 3大可逆圧縮バトル（RLE・辞書・ハフマン）</button>
+                    <button type="button" class="sub-tab" data-st5mode="rate" onclick="setSt5Mode('rate')">🧮 圧縮率（％）計算ドリル（全3問・削減率の罠！）</button>
+                </div>
+
+                <!-- ペインA：3大可逆圧縮コロシアム -->
+                <div id="st5-pane-arena">
+                    <div class="preset-strip" id="st5-preset-btns">
+                        <span class="preset-title">🔥 対決用DNAサンプル：</span>
+                        <button type="button" class="opt-pill" data-p="rle" onclick="setSt5Input('AAAAAAAATTTTTTTTCCCCCCCC', 'rle')">① 連続ブロック型（RLE無双）</button>
+                        <button type="button" class="opt-pill active" data-p="dict" onclick="setSt5Input('ATGATGATGATGATGATGATGATG', 'dict')">② パターン反復型（辞書無双）</button>
+                        <button type="button" class="opt-pill" data-p="huff" onclick="setSt5Input('AAAAATAAAAGAAAACAAAATAAA', 'huff')">③ 出現頻度偏り型（ハフマン無双！）</button>
+                        <button type="button" class="opt-pill" data-p="rand" onclick="setSt5Input('ATGCGCTACGTAGCATCGATCAGT', 'rand')">④ ランダム配列（圧縮の限界）</button>
+                    </div>
+
+                    <div class="ctrl-group">
+                        <label class="ctrl-label" for="st5-dna-input">⌨️ 自由入力（A・T・G・C で好きな配列を入力して3大圧縮をリアルタイム比較！）</label>
+                        <input id="st5-dna-input" type="text" class="dna-text-input mono" value="ATGATGATGATGATGATGATGATG" maxlength="48" oninput="onSt5InputChange()">
+                    </div>
+
+                    <div class="arena-grid-3">
+                        <div id="st5-card-rle" class="arena-card">
+                            <div class="arena-head">
+                                <span>🏃 ランレングス (RLE)</span>
+                                <span id="st5-rle-badge" class="status-pill warn">💥 逆に膨張！</span>
+                            </div>
+                            <div id="st5-rle-out" class="arena-out mono"></div>
+                            <div id="st5-rle-stats" class="arena-stats mono"></div>
+                        </div>
+
+                        <div id="st5-card-dict" class="arena-card">
+                            <div class="arena-head">
+                                <span>🧬 辞書式圧縮 (2026追試)</span>
+                                <span id="st5-dict-badge" class="status-pill ok">🏆 圧勝！</span>
+                            </div>
+                            <div id="st5-dict-out" class="arena-out mono"></div>
+                            <div id="st5-dict-stats" class="arena-stats mono"></div>
+                        </div>
+
+                        <div id="st5-card-huff" class="arena-card">
+                            <div class="arena-head">
+                                <span>🌲 ハフマン符号 (可変長)</span>
+                                <span id="st5-huff-badge" class="status-pill ok">計測中</span>
+                            </div>
+                            <div id="st5-huff-out" class="arena-out mono"></div>
+                            <div id="st5-huff-stats" class="arena-stats mono"></div>
+                        </div>
+                    </div>
+
+                    <div class="lab-split" style="margin-top:10px;">
+                        <div>
+                            <div id="st5-verdict-note" class="trap-note" style="margin-bottom:0;"></div>
+                        </div>
+                        <div>
+                            <div class="quiz-box">
+                                <div class="step-head">
+                                    <span>🏆 圧縮方式の使い分け検定</span>
+                                    <span id="st5-quiz-prog" class="mono text-lime">問題 1 / 3</span>
+                                </div>
+                                <div id="st5-quiz-q" class="quiz-q-txt"></div>
+                                <div id="st5-quiz-opts" class="quiz-opts-col"></div>
+                                <div id="st5-quiz-fb" class="verdict-card neutral">左の対決結果を参考に選ぶんだブロ！</div>
+                            </div>
+                            <button type="button" class="btn-finish-bio" onclick="showClearScreen()">
+                                🏆 全5ステージ研究完了！脱力バイオ博士認定証を受け取る ▶
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ペインB：案④ 圧縮率（％）計算ドリル（全3問） -->
+                <div id="st5-pane-rate" style="display:none;">
+                    <div class="rate-drill-panel">
+                        <div class="step-head">
+                            <span>🧮 定期テスト＆共テ頻出！圧縮率（％）途中式ドリル</span>
+                            <span id="st5-rate-prog" class="mono text-lime">ドリル 1 / 3</span>
+                        </div>
+                        <div class="trap-note">
+                            📐 <strong>公式：</strong><code>圧縮率（％）＝ 圧縮後のデータ量 ÷ 圧縮前のデータ量 × 100</code><br>
+                            ⚠️ 「<strong>60%削減された</strong>」ときは、残ったサイズが <code>100 − 60 = 40%</code> なので圧縮率は <strong>40%</strong> だブロ！
+                        </div>
+                        <div id="st5-rate-prompt" class="rate-prompt-box"></div>
+                        <div id="st5-rate-opts" class="cand-grid"></div>
+                        <div id="st5-rate-fb" class="verdict-card neutral">正しい圧縮率（％）を選んで採点するんだブロ！</div>
+                        <button type="button" class="btn-finish-bio" onclick="showClearScreen()" style="margin-top:12px;">
+                            🏆 脱力バイオ博士認定証を受け取る ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             3. クリア画面（氷山ペンギン博士＆ブレイクダンスバナナ＋合言葉）
+             ================================================================ -->
+        <section id="screen-clear" class="screen">
+            <div class="clear-card">
+                <div class="clear-art-duo">
+                    <div class="clear-duo-item">
+                        <img src="./genome_clear.jpg" alt="即・氷山でチルるペンギン博士" class="clear-duo-img">
+                        <span>🐧 博士：即・氷山へ帰宅してチル中</span>
+                    </div>
+                    <div class="clear-duo-item">
+                        <img src="./genome_clear_banana.jpg" alt="クリア祝賀でブレイクダンスするボクバナナ" class="clear-duo-img">
+                        <span>🍌 助手：定時退勤が嬉しすぎて配信開始</span>
+                    </div>
+                </div>
+
+                <h2 class="clear-title">🏆 ALL CLEAR！ゲノム階層圧縮マスター認定！</h2>
+
+                <div class="bubble-clear-stats">
+                    <span>PUZZLE SCORE: <strong id="clear-bio-score" class="val-gold">000000</strong></span>
+                    <span>MAX CHAIN: <strong id="clear-bio-chain" class="val-pink">0 CHAIN</strong></span>
+                    <span>RANK: <strong class="val-lime">S+</strong></span>
+                </div>
+
+                <div class="lego-mutter-box bio-mutter">
+                    <span class="lego-mutter-tag">👑 ペンギン博士＆バナナ助手の本音</span>
+                    <p class="lego-mutter-text">「2026年追試験の『ウ』も『エ』も3大可逆圧縮も完全制覇したペン…金のDNAトロフィーより今すぐ氷山とクーラーボックスで14時間寝るんだが…」</p>
+                </div>
+
+                <!-- ⑥ デジタル認定免許証＋③ 9:16スマホ用カンペ -->
+                <div id="genome-license-slot"></div>
+                <!-- ② つまずき診断カルテ -->
+                <div id="genome-karte-slot"></div>
+                <!-- ⑪ スタンプラリー自動刻印通知 -->
+                <div id="genome-stamp-chip" class="ls-stamp-chip"></div>
+                <!-- ⑦ 上位バッジ付き Google Classroom 提出用あいことば -->
+                <div id="passcode-slot"></div>
+
+                <div class="clear-actions">
+                    <button type="button" class="tool-btn lime btn-suite-mock" onclick="genomeSuite.openMock()">📝 共通テスト演習(全2類題)</button>
+                    <button type="button" class="tool-btn" onclick="genomeSuite.openRedPen()">🖍️ 赤ペン添削</button>
+                    <button type="button" class="tool-btn" onclick="genomeSuite.openSpeed()">⚡ 60秒スピード検定</button>
+                    <button type="button" class="tool-btn" onclick="backToTitle()">🏠 タイトルへ戻る</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================================================================
+         案⑤：ヘッダー常設「🔬 可逆 vs 非可逆（突然変異パニック）」モーダル
+         ================================================================ -->
+    <div id="modal-lossy" class="lego-modal-backdrop" role="dialog" aria-modal="true">
+        <div class="lego-modal-window lossy-window">
+            <div class="lego-modal-header">
+                <h3>🔬 もしゲノムを「非可逆圧縮」したら？突然変異実験</h3>
+                <button type="button" class="lego-modal-close" onclick="closeLossyModal()">✖</button>
+            </div>
+            <div class="lego-modal-body">
+                <div class="trap-note">
+                    💡 <strong>第3章最重要の使い分け：</strong>写真(JPEG)や音(MP3)は少し間引く「非可逆圧縮」でOKなのに、<strong>ゲノム・文書・プログラム</strong>はなぜ絶対に「可逆圧縮」じゃないとダメなのか実験するペン！
+                </div>
+
+                <div class="pill-btn-row" style="justify-content:center; margin-bottom:12px;" id="lossy-mode-btns">
+                    <button type="button" class="opt-pill active" data-lm="lossless" onclick="setLossyMode('lossless')">🔒 可逆圧縮（辞書式：100%元通り）</button>
+                    <button type="button" class="opt-pill warn-pill" data-lm="lossy" onclick="setLossyMode('lossy')">✂️ 非可逆圧縮ごっこ（似た塩基＆色を間引く！）</button>
+                </div>
+
+                <div class="lossy-compare-grid">
+                    <!-- 左：ゲノム設計図 -->
+                    <div class="lossy-card" id="lossy-genome-card">
+                        <div class="step-head">
+                            <span>🧬 対象①：ペンギンのゲノム設計図</span>
+                            <span id="lossy-genome-badge" class="status-pill ok">正常復元OK</span>
+                        </div>
+                        <div id="lossy-genome-seq" class="mono lossy-seq-box"></div>
+                        <div id="lossy-genome-creature" class="creature-stage"></div>
+                        <div id="lossy-genome-note" class="audio-status-txt"></div>
+                    </div>
+
+                    <!-- 右：写真グラデーション -->
+                    <div class="lossy-card" id="lossy-photo-card">
+                        <div class="step-head">
+                            <span>🖼️ 対象②：氷山の空グラデーション（写真）</span>
+                            <span id="lossy-photo-badge" class="status-pill ok">高画質</span>
+                        </div>
+                        <div id="lossy-photo-preview" class="photo-grad-box"></div>
+                        <div id="lossy-photo-note" class="audio-status-txt"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="lego-modal-footer">
+                <button type="button" class="lego-tab-btn" onclick="closeLossyModal()">実験室を閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bio-footer">
+        <span>DNA CHAIN PUZZLE LAB // 高校「情報I」第3章 データ圧縮と符号化</span>
+        <span class="bio-footer-credit">BGM: 魔王魂</span>
+    </footer>
+
+    <script src="./lego-audio.js?v=genome_3.0"></script>
+    <script src="./lego-ui.js?v=genome_3.0"></script>
+    <script src="./lego-suite.js?v=genome_3.0"></script>
+    <script src="./main.js?v=genome_3.0"></script>
+</body>
+</html>
