@@ -55,7 +55,7 @@ const toraModal = LegoUI.createToraModal({
     tabs: [
         {
             label: '1. 4塩基＝2bit',
-            html: `
+            html: `<div class="lego-concept-card" style="margin-top:0;margin-bottom:8px;"><img src="./card_huffman_parity.jpg" alt="📍 1コマ攻略：圧縮は偏りを利用＆誤り検出は縦横パリティ！" loading="lazy"><div class="lego-concept-meta"><h5>📍 1コマ攻略：圧縮は偏りを利用＆誤り検出は縦横パリティ！</h5><p>よく出る文字に短い符号を振るハフマン符号と、交点ピン刺しの2次元パリティを押さえよう。</p></div></div>
                 <p><strong>🧬 ゲノムの4塩基（A・T・G・C）の必要ビット数</strong></p>
                 <p>区別したい種類が4種類なので、<code>2<sup>2</sup> = 4</code> より <strong>1文字あたり2bit</strong>（00, 01, 10, 11）で表現できます。</p>
                 <p>通常のASCIIテキスト（8bit/文字）と比べると、これだけでデータ量が <strong>1/4（25%）</strong> になります！</p>
